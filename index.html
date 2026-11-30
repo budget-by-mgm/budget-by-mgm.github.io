@@ -70,9 +70,12 @@ button{cursor:pointer}
 .wrap{max-width:560px;margin:0 auto;padding:16px 16px 56px;display:flex;flex-direction:column;gap:14px}
 h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
 .num{font-variant-numeric:tabular-nums}
-.top{display:flex;align-items:center;gap:12px}
-.months{display:flex;align-items:center;gap:6px}
-.months h1{font-size:21px;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
+.top{display:flex;align-items:center;gap:8px}
+.months{display:flex;align-items:center;gap:4px;min-width:0}
+.top .burger{width:40px;height:40px;border-radius:12px}
+.top .icon-btn{width:32px;height:32px}
+@media (max-width:360px){.months h1 small{display:none}}
+.months h1{font-size:clamp(16px, 5vw, 21px);font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .months h1 small{font-size:15px;font-weight:600;color:var(--muted)}
 .eyebrow{margin:0;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
 .icon-btn{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--surface);font-size:18px;line-height:1;display:grid;place-items:center;flex:none}
@@ -310,6 +313,21 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
 .fb-btns button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 textarea.qtext{min-height:110px;resize:vertical;font:inherit}
 .badge{margin-left:auto;background:var(--bad);color:#fff;border-radius:999px;font-size:12px;font-weight:800;padding:1px 8px}
+/* analyse */
+.coach{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,var(--accent-soft),var(--surface));border-radius:16px;padding:10px 14px;border:0;width:100%;text-align:left}
+.coach .emo{font-size:28px;flex:none}
+.coach b{display:block;font-size:15px}
+.coach small{color:var(--muted);font-size:12px}
+.ins{border-top:1px solid var(--line);padding:12px 0;display:flex;gap:12px}
+.ins:first-child{border-top:0}
+.ins .emo{font-size:24px;flex:none;line-height:1.2}
+.ins p{margin:0}
+.ins .t{font-weight:700}
+.ins .gain{display:inline-block;margin-top:6px;font-size:12px;font-weight:800;padding:2px 8px;border-radius:999px;background:var(--good-soft);color:var(--good)}
+.ins .gain.warn2{background:var(--bad-soft);color:var(--bad)}
+.ins .go{margin-top:6px;border:0;background:none;color:var(--accent);font-weight:700;padding:4px 0}
+.pot{background:var(--good-soft);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.pot > b{font-family:var(--font-display);font-size:34px;color:var(--good);line-height:1}
 /* modale */
 .overlay{position:fixed;inset:0;background:rgba(10,14,22,.5);display:flex;align-items:flex-end;justify-content:center;z-index:20}
 .sheet{overflow-x:hidden;background:var(--bg);width:100%;max-width:560px;max-height:92%;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
@@ -337,7 +355,7 @@ textarea.qtext{min-height:110px;resize:vertical;font:inherit}
 <div id="modal"></div>
 <div id="toast" class="toast" hidden></div>
 
-<script>window.__APP_VER__="2026.11.19-1746";</script>
+<script>window.__APP_VER__="2026.11.30-1121";</script>
 <script>
 (() => {
 "use strict";
@@ -689,6 +707,7 @@ function header(){
           <button class="icon-btn" data-act="next" aria-label="Mois suivant">›</button>
         </div>
       </div>
+      <button class="burger" data-act="analyse" aria-label="Analyse IA" style="color:var(--accent)"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg></button>
       <button class="burger" data-act="search" aria-label="Rechercher une dépense"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/></svg></button>
     </header>
     ${!isCur ? `<button class="btn light" data-act="today">Revenir à ${esc(monthLabel(CUR, false).toLowerCase())}</button>` : ''}
@@ -770,6 +789,7 @@ function renderMain(){
       <div class="stat" style="--c:var(--sub)"><p class="k">Abonnements</p><p class="v num">${fmt(t.abos)}</p></div>
       <div class="stat" style="--c:var(--pink)"><p class="k">Dépensé ce mois</p><p class="v num">${fmt(t.depenses)}</p></div>
     </div>
+    ${coachBand(c)}
     ${paydayBand(c)}
     ${spendBand(c, m, t)}
     <nav class="tabs" id="tabs" role="tablist" aria-label="Catégories">
@@ -969,6 +989,215 @@ async function fbCount(){
 }
 
 /* ---------- plus que X jours avant la paye ---------- */
+/* ---------- Analyse IA : coach qui lit tes chiffres et propose où épargner ---------- */
+function cachedMonths(){
+  const out = {}, pre = 'budget:doc:' + S.user.id + ':m-';
+  for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i) || ''; if (k.startsWith(pre)){ try { out[k.slice(pre.length)] = JSON.parse(localStorage.getItem(k)); } catch(e){} } }
+  if (S.mon) out[S.monKey] = S.mon;
+  return out;
+}
+function analyse(all, key, histKeys){
+  const c = S.cfg, ins = [];
+  const unlocked = k => all[k] && (all[k].entrees || {}).salaire != null;
+  const m = {entrees: {}, fixesReel: {}, depenses: [], ...(all[key] || {})};
+  if (!unlocked(key)) return {ins: [], pot: null, n: 0, prev: null};
+  const t = totals(m);
+  const hist = histKeys ? histKeys.filter(unlocked) : [1, 2, 3, 4, 5, 6].map(i => shiftKey(key, -i)).filter(unlocked);
+  const catName = id => (c.cats.find(x => x.id === id) || {}).nom || 'Autre';
+  const sumCat = (mm, id) => (mm.depenses || []).filter(d => d.cat === id).reduce((a, d) => a + (d.montant || 0), 0);
+  const round5 = v => Math.max(0, Math.round(v / 5) * 5);
+  const isCur = key === CUR, now = new Date(), day = now.getDate(), dim = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+
+  // 1. Prévision de fin de mois
+  let prev = null;
+  if (isCur && day >= 5 && day < dim){
+    const proj = t.depenses / day * dim;
+    prev = {fin: t.dispo - proj, proj};
+    if (prev.fin < 0) ins.push({w: 100, emo: '⚠️', t: `À ce rythme, tu finis le mois à ${fmt(prev.fin)}`, x: t.reste > 0
+      ? `Tu dépenses en moyenne ${fmt(t.depenses / day)} par jour. Pour rester dans le positif, vise ${fmt(t.reste / (dim - day + 1))} par jour maximum jusqu’au ${dim}.`
+      : `Tu as déjà dépassé de ${fmt(-t.reste)}. Jusqu’au ${dim}, limite-toi à l’indispensable (essence, courses de base) pour ne pas creuser plus.`, bad: true});
+    else ins.push({w: 40, emo: '📈', t: `À ce rythme, tu finis le mois à +${fmt(prev.fin)}`, x: `Si tu tiens ce rythme, c’est ce que tu pourras mettre de côté à la fin du mois.`});
+  }
+  // 2. Dépenses qui reviennent souvent
+  const groups = {}, span = histKeys ? [key, ...hist] : [key], nb = span.length;
+  span.forEach(h => ((all[h] || {}).depenses || []).forEach(d => { const k = (stemKey(d.nom) || norm(d.nom)).split(' ')[0]; if (!k) return; (groups[k] = groups[k] || {n: 0, s: 0, nom: d.nom}).n++; groups[k].s += d.montant || 0; }));
+  Object.values(groups).map(g => ({...g, n: g.n / nb, s: g.s / nb})).filter(g => g.n >= 3 && g.s >= 20).sort((a, b) => b.s - a.s).slice(0, 3).forEach(g => {
+    const less = Math.max(1, Math.floor(g.n / 3)), gain = g.s / g.n * less, nn = Math.round(g.n);
+    ins.push({w: gain, emo: '🔁', t: nb > 1 ? `« ${g.nom} » : ${nn} fois par mois en moyenne = ${fmt(g.s)}` : `${nn} fois « ${g.nom} » ce mois-ci = ${fmt(g.s)}`, x: `En y allant ${less} fois de moins par mois, tu gardes environ ${fmt(gain)}.`, gain});
+  });
+  if (nb > 1){
+    // un excès sur le dernier mois ne doit pas disparaître dans la moyenne
+    const last = {};
+    (m.depenses || []).forEach(d => { const k = (stemKey(d.nom) || norm(d.nom)).split(' ')[0]; if (!k) return; (last[k] = last[k] || {n: 0, s: 0, nom: d.nom}).n++; last[k].s += d.montant || 0; });
+    Object.entries(last).filter(([k, g]) => g.n >= 3 && g.s >= 20 && !(groups[k] && groups[k].n / nb >= 3)).sort((a, b) => b[1].s - a[1].s).slice(0, 2).forEach(([k, g]) => {
+      const less = Math.max(1, Math.floor(g.n / 3)), gain = g.s / g.n * less;
+      ins.push({w: gain, emo: '🔁', t: `${g.n} fois « ${g.nom} » en ${monthLabel(key, false).toLowerCase()} = ${fmt(g.s)}`, x: `C’est plus que d’habitude. En y allant ${less} fois de moins, tu gardes environ ${fmt(gain)}.`, gain});
+    });
+  }
+  // 3. Petites dépenses
+  const small = (m.depenses || []).filter(d => d.montant < 10);
+  const smallSum = small.reduce((a, d) => a + d.montant, 0);
+  if (small.length >= 5 && smallSum >= 30) ins.push({w: smallSum / 3, emo: '🪙', t: `${small.length} petites dépenses de moins de 10 € = ${fmt(smallSum)}`, x: `Une par une elles ne se voient pas, mais ensemble elles pèsent. En réduire un tiers = ${fmt(smallSum / 3)} de gardés.`, gain: smallSum / 3});
+  // 4. Catégories en hausse par rapport à ta moyenne
+  if (hist.length){
+    c.cats.forEach(k => {
+      const cur = sumCat(m, k.id), avg = hist.slice(0, 3).reduce((a, h) => a + sumCat(all[h], k.id), 0) / Math.min(3, hist.length);
+      const ref = isCur && day < dim ? cur / day * dim : cur;
+      const g4 = Math.min(ref - avg, Math.max(0, cur - avg)) * 0.5;
+      if (ref - avg >= 20 && (avg === 0 || ref / avg >= 1.25)) ins.push({w: ref - avg, emo: '📊', t: `${k.nom} : ${isCur ? 'en route pour ' : ''}+${fmt(ref - avg)} par rapport à ta moyenne`, x: `D’habitude tu dépenses environ ${fmt(avg)} en ${k.nom.toLowerCase()} par mois${isCur ? `, ce mois-ci tu en es déjà à ${fmt(cur)}` : `, ce mois-là ${fmt(cur)}`}. Revenir à ta moyenne, c’est de l’argent gardé.`, gain: g4 >= 5 ? g4 : 0, bad: g4 < 5, panel: 'c-' + k.id});
+    });
+  }
+  // 5. Dépenses fixes : prévu trop haut ou trop bas
+  c.fixes.forEach(f => {
+    const reels = [key, ...hist].map(h => ((all[h] || {}).fixesReel || {})[f.id]).filter(v => v != null);
+    if (reels.length < 2) return;
+    const avg = reels.reduce((a, v) => a + v, 0) / reels.length, diff = avg - (f.prevu || 0);
+    if (diff >= 10) ins.push({w: 30, emo: '🎯', t: `${f.nom} : souvent ${fmt(diff)} de plus que prévu`, x: `En moyenne ${fmt(avg)} au lieu de ${fmt(f.prevu)}. Ajuste le prévu pour que ton reste soit juste.`, act: 'edit-cats', actL: 'Ajuster mes montants', bad: true});
+    else if (diff <= -10) ins.push({w: -diff, emo: '💡', t: `${f.nom} : tu dépenses ${fmt(-diff)} de moins que prévu`, x: `En moyenne ${fmt(avg)} au lieu de ${fmt(f.prevu)}. Cette différence peut partir directement en épargne chaque mois.`, gain: -diff});
+  });
+  // 6. Abonnements
+  const abOn = c.abos.filter(a => aboActive(a, m));
+  const abYear = c.abos.filter(a => !a.occasionnel).reduce((a, x) => a + x.montant, 0) * 12;
+  const occ = c.abos.filter(a => a.occasionnel && [key, ...hist.slice(0, 2)].every(h => all[h] && aboActive(a, {entrees: {}, ...all[h]})));
+  occ.forEach(a => ins.push({w: a.montant, emo: '⏸️', t: `${a.nom} pris 3 mois de suite`, x: `Tu l’as mis en « pas tous les mois », mais tu le paies tous les mois. Une pause le mois prochain = ${fmt(a.montant)} de gardés.`, gain: a.montant, act: 'abo-edit', id: a.id, actL: 'Voir l’abonnement'}));
+  const others = abOn.filter(a => !occ.includes(a));
+  if (others.length && t.entrees && t.abos / t.entrees >= 0.03){
+    const big = others.slice().sort((a, b) => b.montant - a.montant)[0];
+    ins.push({w: big.montant, emo: '📺', t: `Tes abonnements te coûtent ${fmt(abYear)} par an`, x: `Le plus cher : ${big.nom} (${fmt(big.montant)}). Le mettre en pause 1 mois sur 2 = ${fmt(big.montant * 6)} par an.`, gain: big.montant / 2, act: 'abo-edit', id: big.id, actL: 'Mettre en pause'});
+  }
+  // 7. Écarts au bilan : dépenses oubliées
+  const gaps = [key, ...hist].map(h => (all[h] || {}).bilan).filter(b => b && b.reel != null && b.prevu != null).map(b => b.reel - b.prevu);
+  if (gaps.length && gaps.reduce((a, v) => a + v, 0) / gaps.length <= -20) ins.push({w: 50, emo: '🧾', t: `Il te manque en moyenne ${fmt(-gaps.reduce((a, v) => a + v, 0) / gaps.length)} par mois`, x: `Ton compte finit plus bas que ce que dit l’appli : des dépenses ne sont pas notées. Le relevé bancaire les retrouve en 1 minute.`, act: 'bank', actL: 'Vérifier avec mon relevé', bad: true});
+  // 8. Rien de noté
+  if (!(m.depenses || []).length) ins.push({w: 10, emo: '✍️', t: 'Aucune dépense notée ce mois-ci', x: 'Note tes dépenses avec le bouton + (ou ton relevé en fin de mois) : l’analyse devient précise dès quelques dépenses.', act: 'quick', actL: 'Ajouter une dépense'});
+
+  // Potentiel d'épargne réaliste
+  const restes = [key, ...hist].slice(0, 3).map(h => { const tt = totals(all[h]); return h === key && isCur && prev ? prev.fin : tt.reste; });
+  const base = restes.reduce((a, v) => a + v, 0) / restes.length;
+  const gains = ins.filter(i => i.gain > 0).sort((a, b) => b.gain - a.gain).slice(0, 3).reduce((a, i) => a + i.gain, 0);
+  const plus = gains * 0.6;
+  const pot = {base: round5(Math.max(0, base) * 0.8), plus: round5(plus), mois: restes.length, deficit: base < 0 ? -base : 0};
+  pot.total = round5(Math.max(0, (base < 0 ? base : base * 0.8) + plus));
+  // Objectifs : est-ce jouable ?
+  (c.objectifs || []).forEach(g => {
+    if (!g.date || (g.deja || 0) >= g.cible) return;
+    const [y, mo] = g.date.split('-').map(Number), n = (y - now.getFullYear()) * 12 + (mo - 1 - now.getMonth()) + 1;
+    if (n <= 0) return;
+    const need = (g.cible - (g.deja || 0)) / n;
+    ins.push({w: 20, emo: need <= pot.total ? '✅' : '🧗', t: `${g.nom} : il faut ${fmt(need)} par mois`, x: need <= pot.total ? `Ton potentiel est d’environ ${fmt(pot.total)} par mois : c’est jouable si tu tiens le cap.` : `Ton potentiel est d’environ ${fmt(pot.total)} par mois : il faudra repousser la date ou réduire une dépense ci-dessous.`, bad: need > pot.total});
+  });
+  ins.sort((a, b) => (b.bad - a.bad) || (b.w - a.w));
+  return {ins, pot, n: 1 + hist.length, prev};
+}
+function coachBand(c){
+  if (!S.monLoaded || salaireReel(mon()) == null) return '';
+  const r = analyse(cachedMonths(), S.monKey), top = r.ins[0];
+  if (!top) return '';
+  return `<button class="coach" data-act="analyse" aria-label="Ouvrir l’analyse IA"><span class="emo" aria-hidden="true">🤖</span><span style="min-width:0"><b>${esc(top.t)}</b><small>Analyse IA · ${r.ins.length} conseil${r.ins.length > 1 ? 's' : ''} · touche pour voir</small></span></button>`;
+}
+let AI = null;
+const AI_Q = [
+  ['eco', '💸', 'Où je peux économiser', 'Les dépenses à réduire et combien tu gardes'],
+  ['obj', '🎯', 'En combien de temps j’atteins un objectif', 'Calculé sur ce que tu mets vraiment de côté'],
+  ['ou', '🥧', 'Où part mon argent', 'Moyenne par catégorie sur les mois choisis'],
+  ['fin', '🔮', 'Comment va finir ce mois', 'Prévision et reste par jour'],
+];
+async function openAnalyse(){
+  openModal(`<div class="sheet-h"><h2>✨ Analyse IA</h2><button class="icon-btn" data-act="close" aria-label="Fermer">×</button></div><div class="card" style="text-align:center"><div class="spinner" aria-hidden="true"></div><p class="meta">Je récupère tes mois…</p></div>`);
+  const all = await loadAllMonths().catch(() => cachedMonths());
+  if (S.mon) all[S.monKey] = S.mon;
+  const months = Object.keys(all).filter(k => all[k] && (all[k].entrees || {}).salaire != null).sort().reverse();
+  AI = {all, months, sel: new Set(months.slice(0, 3)), step: 1, q: null, goal: null};
+  drawAI();
+}
+function aiHead(){ return `<div class="sheet-h"><h2>✨ Analyse IA</h2><button class="icon-btn" data-act="close" aria-label="Fermer">×</button></div>`; }
+function aiAvgSaving(keys){
+  // ce que tu mets vraiment de côté par mois : reste réel du bilan si tu l'as fait, sinon le reste calculé
+  const vals = keys.map(k => { const m = AI.all[k], bl = m.bilan; const fin = bl && bl.reel != null ? bl.reel : totals(m).reste; return k === CUR && !bl ? null : fin; }).filter(v => v != null);
+  if (!vals.length){ const t = totals(AI.all[keys[0]]); return {avg: t.reste, n: 0}; }
+  return {avg: vals.reduce((a, v) => a + v, 0) / vals.length, n: vals.length};
+}
+function aiMonthsLabel(keys){ return keys.length === 1 ? monthLabel(keys[0]).toLowerCase() : keys.length + ' mois (' + keys.slice().sort().map(k => monthLabel(k, false).slice(0, 4).toLowerCase() + '.').join(', ') + ')'; }
+function drawAI(){
+  const A = AI;
+  if (!A.months.length){ openModal(aiHead() + `<div class="card"><p>Débloque au moins un mois avec ton bulletin pour que je puisse analyser tes dépenses.</p></div>`); return; }
+  if (A.step === 1){
+    openModal(aiHead() + `<div class="steps" aria-hidden="true"><span class="on"></span><span></span><span></span></div>
+      <div class="card"><p class="big-q" style="font-size:21px">Quels mois j’analyse ?</p><p class="meta">Choisis un ou plusieurs mois. Plus il y en a, plus les moyennes sont fiables.</p>
+      <div class="pick">${A.months.map(k => `<button class="tog" style="--c:var(--accent)" data-act="ai-month" data-k="${k}" aria-pressed="${A.sel.has(k)}">${A.sel.has(k) ? '<span class="ck" aria-hidden="true">✓</span>' : ''}${esc(monthLabel(k))}</button>`).join('')}</div>
+      <p class="msg" id="ai-msg"></p>
+      <button class="btn" data-act="ai-next">Continuer</button></div>`);
+    return;
+  }
+  if (A.step === 2){
+    openModal(aiHead() + `<div class="steps" aria-hidden="true"><span class="on"></span><span class="on"></span><span></span></div>
+      <div class="card"><p class="meta">Analyse de ${esc(aiMonthsLabel([...A.sel]))}</p><p class="big-q" style="font-size:21px">Qu’est-ce que tu veux savoir ?</p>
+      ${AI_Q.map(([v, e, t, d]) => `<button class="abo-row" style="border-top:1px solid var(--line);background:none;width:100%;text-align:left;padding:10px 0" data-act="ai-q" data-v="${v}"><span class="abo-ic" style="background:var(--accent-soft)" aria-hidden="true">${e}</span><span class="l" style="flex:1">${esc(t)}<small>${esc(d)}</small></span><span aria-hidden="true">›</span></button>`).join('')}
+      <button class="btn link" data-act="ai-back">← Changer les mois</button></div>`);
+    return;
+  }
+  const keys = [...A.sel].sort().reverse(), latest = keys[0], rest = keys.slice(1);
+  let body = '';
+  if (A.q === 'eco'){
+    const r = analyse(A.all, latest, rest);
+    const list = r.ins.filter(i => i.gain > 0 || i.bad);
+    body = `<div class="pot"><span class="meta" style="color:var(--ink)">En suivant ces conseils, tu gardes environ</span><b class="num">${fmt(list.filter(i => i.gain > 0).slice(0, 4).reduce((a, i) => a + i.gain, 0))}<small style="font-size:16px"> / mois</small></b></div>
+      ${list.length ? list.map((i, n) => insHTML(i, r.ins.indexOf(i))).join('') : '<p>Je ne vois pas de dépense qui dérape : ton budget est bien tenu. 👏</p>'}`;
+    ANA = r;
+  } else if (A.q === 'obj'){
+    const sav = aiAvgSaving(keys), r = analyse(A.all, latest, rest), extra = r.ins.filter(i => i.gain > 0).slice(0, 3).reduce((a, i) => a + i.gain, 0) * 0.6;
+    const goals = (S.cfg.objectifs || []).filter(g => (g.deja || 0) < g.cible);
+    const g = A.goal || (goals[0] ? {nom: goals[0].nom, reste: goals[0].cible - (goals[0].deja || 0), id: goals[0].id} : null);
+    const when = (amt, per) => { if (per <= 0) return null; const n = Math.ceil(amt / per); const d = shiftKey(CUR, n); return {n, d}; };
+    body = `<p class="meta">Sur ${esc(aiMonthsLabel(keys))}, il t’est resté en moyenne <strong class="num" style="color:${sav.avg < 0 ? 'var(--bad)' : 'var(--good)'}">${fmt(sav.avg)}</strong> par mois${sav.n ? '' : ' (estimation, fais le bilan de fin de mois pour plus de précision)'}.</p>
+      <div class="pick">${goals.map(x => `<button class="tog" style="--c:var(--good)" data-act="ai-goal" data-id="${esc(x.id)}" aria-pressed="${g && g.id === x.id}">${esc(x.nom)}</button>`).join('')}</div>
+      <form id="ai-goal-form" class="custom" style="margin-top:4px"><input id="ai-amt" inputmode="decimal" placeholder="Ou un montant (ex. 800)" aria-label="Montant de l’objectif"><button type="submit">Calculer</button></form>`;
+    if (g){
+      const a1 = when(g.reste, sav.avg), a2 = when(g.reste, Math.max(0, sav.avg) + extra);
+      body += `<div class="pot" style="margin-top:12px"><span class="meta" style="color:var(--ink)">${esc(g.nom)} · il te manque ${fmt(g.reste)}</span>
+        ${a1 ? `<b class="num">${a1.n} mois</b><span class="meta" style="color:var(--ink)">en mettant de côté ${fmt(sav.avg)} par mois → objectif atteint en <strong>${esc(monthLabel(a1.d).toLowerCase())}</strong>.</span>`
+             : `<b style="font-size:22px;color:var(--bad)">Pas atteignable pour l’instant</b><span class="meta" style="color:var(--ink)">En moyenne tu finis le mois à ${fmt(sav.avg)} : il ne reste rien à mettre de côté.</span>`}
+        ${a2 && (!a1 || a2.n < a1.n) ? `<span class="meta" style="color:var(--ink);margin-top:6px">💡 En suivant les conseils d’économie (+${fmt(extra)} par mois) : <strong>${a2.n} mois</strong>, en ${esc(monthLabel(a2.d).toLowerCase())}.</span>` : ''}
+        ${!g.id ? `<button class="btn" data-act="ai-create-goal" style="margin-top:8px">Créer cet objectif</button>` : ''}
+      </div>`;
+    } else body += `<p class="meta" style="margin-top:10px">Tape un montant ou crée un objectif d’épargne pour voir en combien de temps tu l’atteins.</p>`;
+  } else if (A.q === 'ou'){
+    const rows = [], n = keys.length;
+    const tot = keys.map(k => totals(A.all[k]));
+    rows.push(['Dépenses fixes', tot.reduce((a, t) => a + t.fixes, 0) / n, 'var(--muted)']);
+    rows.push(['Abonnements', tot.reduce((a, t) => a + t.abos, 0) / n, 'var(--sub)']);
+    S.cfg.cats.forEach((c, i) => rows.push([c.nom, keys.reduce((a, k) => a + ((A.all[k].depenses || []).filter(d => d.cat === c.id).reduce((x, d) => x + d.montant, 0)), 0) / n, CAT_COLORS[i % CAT_COLORS.length]]));
+    const sum = rows.reduce((a, r) => a + r[1], 0) || 1, ent = tot.reduce((a, t) => a + t.entrees, 0) / n;
+    body = `<p class="meta">Moyenne par mois sur ${esc(aiMonthsLabel(keys))} · entrées ${fmt(ent)}</p>
+      ${rows.filter(r => r[1] > 0).sort((a, b) => b[1] - a[1]).map(([nm, v, col]) => `<div class="goal" style="padding:6px 0"><div class="t"><span>${esc(nm)}</span><span class="num">${fmt(v)} · ${Math.round(v / sum * 100)} %</span></div><div class="bar"><span style="width:${Math.round(v / sum * 100)}%;background:${col}"></span></div></div>`).join('')}
+      <div class="kpi" style="margin-top:6px"><span>Il reste en moyenne</span><b class="num" style="color:${ent - sum < 0 ? 'var(--bad)' : 'var(--good)'}">${fmt(ent - sum)}</b></div>`;
+  } else if (A.q === 'fin'){
+    if (latest !== CUR || !A.all[CUR]) body = `<p>La prévision marche sur le mois en cours (${esc(monthLabel(CUR).toLowerCase())}). Sélectionne-le à l’étape 1.</p>`;
+    else {
+      const t = totals(A.all[CUR]), now = new Date(), day = now.getDate(), dim = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+      const proj = day >= 3 ? t.depenses / day * dim : t.depenses, fin = t.dispo - proj, left = dim - day + 1;
+      body = `<div class="pot" style="background:${fin < 0 ? 'var(--bad-soft)' : 'var(--good-soft)'}"><span class="meta" style="color:var(--ink)">À ce rythme, tu finis ${esc(monthLabel(CUR, false).toLowerCase())} à</span><b class="num" style="color:${fin < 0 ? 'var(--bad)' : 'var(--good)'}">${fmt(fin)}</b></div>
+        <div class="kpi"><span>Dépensé jusqu’ici (${day} jours)</span><b class="num">${fmt(t.depenses)}</b></div>
+        <div class="kpi"><span>Rythme actuel</span><b class="num">${fmt(t.depenses / Math.max(1, day))} / jour</b></div>
+        <div class="kpi"><span>Pour finir à 0 € maximum</span><b class="num">${t.reste > 0 ? fmt(t.reste / left) + ' / jour' : 'plus rien'}</b></div>
+        ${rest.length ? `<div class="kpi"><span>Il te restait en moyenne les autres mois</span><b class="num">${fmt(aiAvgSaving(rest).avg)}</b></div>` : ''}`;
+    }
+  }
+  const q = AI_Q.find(x => x[0] === A.q);
+  openModal(aiHead() + `<div class="steps" aria-hidden="true"><span class="on"></span><span class="on"></span><span class="on"></span></div>
+    <div class="card"><p class="eyebrow">${q[1]} ${esc(q[2])}</p>${body}</div>
+    <div class="actions"><button class="btn light" data-act="ai-again" style="flex:1">Poser une autre question</button><button class="btn light" data-act="ai-back1">Changer les mois</button></div>
+    <p class="note">Calculé sur tes chiffres, sur ton téléphone.</p>`);
+}
+function insHTML(i, n){
+  return `<div class="ins"><span class="emo" aria-hidden="true">${i.emo}</span><div>
+    <p class="t">${esc(i.t)}</p><p class="meta">${esc(i.x)}</p>
+    ${i.gain > 0 ? `<span class="gain">+${fmt(i.gain)} possible par mois</span>` : i.bad ? '<span class="gain warn2">À surveiller</span>' : ''}
+    ${i.act || i.panel ? `<br><button class="go" data-act="ins-go" data-n="${n}">${esc(i.actL || 'Voir les dépenses')} →</button>` : ''}
+  </div></div>`;
+}
+let ANA = null;
+
 function paydayBand(c){
   if (S.monKey !== CUR) return '';
   if (!c.jourPaie) return `<button class="payday" data-act="payday-set"><span class="emo" aria-hidden="true">📅</span><span><b>Quel jour tu es payé ?</b><small>Pour savoir combien de jours il reste avant la paye.</small></span></button>`;
@@ -1278,6 +1507,12 @@ modalEl.addEventListener('submit', e => {
     saveCfg(cfg); closeModal(); render(); toast('Abonnement mis à jour'); return;
   }
   if (f.id === 'pin-form'){ e.preventDefault(); return; }
+  if (f.id === 'ai-goal-form'){
+    e.preventDefault();
+    const v = parseAmt(document.getElementById('ai-amt').value);
+    if (v == null || Number.isNaN(v) || v <= 0) return;
+    AI.goal = {nom: 'Objectif de ' + fmt(v), reste: v, id: null}; drawAI(); return;
+  }
   if (f.id === 'fb-form'){
     e.preventDefault();
     const txt = document.getElementById('fb-txt').value.trim(), msg = document.getElementById('fb-msg'), btn = f.querySelector('button[type=submit]');
@@ -1943,6 +2178,7 @@ function openMenu(){
       <button class="ditem" data-act="slip-menu">${ic('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>')}Déposer un bulletin</button>
       <button class="ditem" data-act="bank">${ic('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>')}Vérifier avec mon relevé <small style="margin-left:auto;color:var(--muted);font-weight:600;font-size:12px">facultatif</small></button>
       <button class="ditem" data-act="bilan">${ic('<path d="M4 19V5M4 19h16M8 15l3-4 3 2 4-6"/>')}Bilan du mois</button>
+      <button class="ditem" data-act="analyse">${ic('<path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/>')}Analyse IA</button>
       <button class="ditem" data-act="feedback">${ic('<path d="M12 3a6 6 0 0 0-3.5 10.9V17h7v-3.1A6 6 0 0 0 12 3z"/><path d="M9.5 20h5"/>')}Points à améliorer</button>
       ${isAdmin() ? `<button class="ditem" data-act="fb-admin">${ic('<path d="M4 4h16v12H7l-3 3z"/>')}Suggestions reçues <span class="badge" id="fb-badge" hidden>0</span></button>` : ''}
       <button class="ditem" data-act="lock-settings">${ic('<rect x="5" y="10" width="14" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>')}Code et Face ID</button>
@@ -2115,6 +2351,24 @@ document.addEventListener('click', e => {
   if (act === 'quick') return openQuick();
   if (act === 'dep-edit') return depEdit(b.dataset.id);
   if (act === 'feedback') return openFeedback();
+  if (act === 'analyse') return openAnalyse();
+  if (act === 'ai-month'){ const k = b.dataset.k; if (AI.sel.has(k)) AI.sel.delete(k); else AI.sel.add(k); const on = AI.sel.has(k); b.setAttribute('aria-pressed', on); b.innerHTML = (on ? '<span class="ck" aria-hidden="true">✓</span>' : '') + esc(monthLabel(k)); return; }
+  if (act === 'ai-next'){ if (!AI.sel.size){ document.getElementById('ai-msg').textContent = 'Choisis au moins un mois.'; return; } AI.step = 2; drawAI(); return; }
+  if (act === 'ai-back' || act === 'ai-back1'){ AI.step = 1; drawAI(); return; }
+  if (act === 'ai-q'){ AI.q = b.dataset.v; AI.step = 3; AI.goal = null; drawAI(); return; }
+  if (act === 'ai-again'){ AI.step = 2; drawAI(); return; }
+  if (act === 'ai-goal'){ const g = (S.cfg.objectifs || []).find(x => x.id === b.dataset.id); if (g){ AI.goal = {nom: g.nom, reste: g.cible - (g.deja || 0), id: g.id}; drawAI(); } return; }
+  if (act === 'ai-create-goal'){ const g = AI.goal; const cfg = clone(S.cfg); cfg.objectifs = cfg.objectifs || []; const id = rid(); cfg.objectifs.push({id, nom: 'Mon objectif', cible: g.reste, deja: 0}); saveCfg(cfg); AI.goal = {...g, id, nom: 'Mon objectif'}; toast('Objectif créé, renomme-le quand tu veux'); drawAI(); render(); return; }
+  if (act === 'ins-go'){
+    const i = ANA && ANA.ins[+b.dataset.n]; if (!i) return;
+    closeModal();
+    if (i.act === 'abo-edit') return aboEdit(i.id);
+    if (i.act === 'edit-cats') return startWizard(clone(S.cfg));
+    if (i.act === 'bank'){ BANK_MONTH = S.monKey; return bankIntro(''); }
+    if (i.act === 'quick') return openQuick();
+    if (i.panel){ S.panel = i.panel; render(); setTimeout(() => { const el = document.getElementById('slider'); if (el) el.scrollIntoView({behavior: 'smooth', block: 'center'}); }, 100); }
+    return;
+  }
   if (act === 'fb-type'){ FB.type = b.dataset.v; modalEl.querySelectorAll('[data-act="fb-type"]').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === FB.type)); return; }
   if (act === 'fb-admin') return openFbAdmin();
   if (act === 'fb-filter'){ FB.filtre = b.dataset.v; return openFbAdmin(); }
